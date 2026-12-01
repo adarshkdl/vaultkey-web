@@ -6,6 +6,9 @@ A local, single-page password and credential vault. Everything is stored in your
 Open `vaultkey_password_manager.html` in a browser to use it. Keep the `dist/` and `assets/`
 folders next to it.
 
+Live version: https://adarshkdl.github.io/vaultkey-web/ (GitHub Pages, served from the root of
+`main`; `index.html` just forwards to the app page).
+
 ## Project layout
 
 ```
