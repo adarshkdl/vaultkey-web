@@ -1,0 +1,10 @@
+# macOS
+.DS_Store
+
+# Node (the build uses no npm packages, but just in case)
+node_modules/
+npm-debug.log*
+
+# Editors
+.idea/
+*.swp

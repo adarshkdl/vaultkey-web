@@ -1,0 +1,32 @@
+/* Hand-written styles added on top of Tailwind (bundled into dist/vaultkey.css by build.mjs) */
+
+/* Form selects: same box as text inputs, with a slim chevron instead of the native arrow */
+select.vk-select {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.875rem center;
+  background-size: 1rem 1rem;
+}
+/* Phones: iOS Safari zooms into any field under 16px on focus, so use 16px there */
+@media (max-width: 639px) {
+  input:not([type="checkbox"]):not([type="range"]):not([type="hidden"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+/* Size the item modal to the visible viewport on mobile browsers with collapsing toolbars */
+@supports (height: 100dvh) {
+  #item-modal > div { max-height: 92dvh; }
+}
+select.vk-select:focus {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236366f1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+}
+/* Dark theme: form fields without their own bg-* class get the card surface instead of the
+   browser's grey dark-mode field colour. :where() keeps specificity at 0 so bg-* classes still win. */
+:where(html.dark) :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) {
+  background-color: rgb(var(--vk-bg-white));
+}

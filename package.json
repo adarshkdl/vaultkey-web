@@ -1,0 +1,13 @@
+{
+  "name": "vaultkey",
+  "version": "2.0.0",
+  "private": true,
+  "description": "VaultKey — local, single-page password & credential vault",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "build:js": "node build.mjs --js",
+    "build:css": "node build.mjs --css",
+    "watch": "node build.mjs --watch"
+  }
+}
