@@ -10,7 +10,7 @@ import {
   STORAGE_SCOPE_KEY,
   STORAGE_VIEW_KEY
 } from '../config/constants.js';
-import { DEFAULT_ITEMS } from '../data/demo-items.js';
+import { LEGACY_SAMPLE_ITEMS } from '../data/demo-items.js';
 import {
   activeScope,
   collapsedCategories,
@@ -24,22 +24,40 @@ import {
   viewMode
 } from './state.js';
 
+/** JSON with sorted keys, so two items compare equal regardless of property order. */
+function canonicalItemJson(value) {
+  if (Array.isArray(value)) return `[${value.map(canonicalItemJson).join(',')}]`;
+  if (value && typeof value === 'object') {
+    return `{${Object.keys(value).sort().map((k) => `${JSON.stringify(k)}:${canonicalItemJson(value[k])}`).join(',')}}`;
+  }
+  return JSON.stringify(value);
+}
+
+/**
+ * Removes the sample entries older versions added to new vaults, but only those still exactly as
+ * shipped — anything the user added or edited is kept. Returns true if something was removed.
+ */
+function removeUntouchedSampleItems() {
+  const samples = new Map(LEGACY_SAMPLE_ITEMS.map((item) => [item.id, canonicalItemJson(item)]));
+  const kept = items.filter((item) => !(item && samples.has(item.id) && samples.get(item.id) === canonicalItemJson(item)));
+  if (kept.length === items.length) return false;
+  setItems(kept);
+  return true;
+}
+
 export function loadState() {
+  setItems([]);
   try {
     const raw = localStorage.getItem(STORAGE_ITEMS_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        setItems(parsed);
-      }
+      if (Array.isArray(parsed)) setItems(parsed);
     }
   } catch (err) {
     setItems([]);
   }
 
-  if (!items || items.length === 0) {
-    setItems(DEFAULT_ITEMS.map((item) => ({ ...item })));
-  }
+  if (removeUntouchedSampleItems()) saveItems();
 
   try {
     const savedScope = localStorage.getItem(STORAGE_SCOPE_KEY);

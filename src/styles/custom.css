@@ -25,8 +25,47 @@ select.vk-select {
 select.vk-select:focus {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236366f1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
 }
+/* Text fields with a suggestion list (Bank) and bottom-sheet pickers (Category, Group Name): the
+   same slim chevron as the selects. The browser's own list arrow (a black triangle on Android) is
+   made invisible but stays clickable on top of the chevron, so tapping it still opens the list. */
+input[list],
+.vk-picker {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.875rem center;
+  background-size: 1rem 1rem;
+}
+input[list]:focus,
+.vk-picker:focus {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236366f1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+}
+input[list]::-webkit-calendar-picker-indicator {
+  opacity: 0;
+  cursor: pointer;
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+}
 /* Dark theme: form fields without their own bg-* class get the card surface instead of the
    browser's grey dark-mode field colour. :where() keeps specificity at 0 so bg-* classes still win. */
 :where(html.dark) :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) {
   background-color: rgb(var(--vk-bg-white));
+}
+/* Picker bottom sheet: slides up on phones (fades in as a dialog on wider screens) and keeps its
+   last row clear of the phone's gesture bar. */
+@keyframes vk-sheet-up {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+@keyframes vk-sheet-fade {
+  from { opacity: 0; transform: scale(0.97); }
+  to { opacity: 1; transform: scale(1); }
+}
+.vk-sheet { animation: vk-sheet-up 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.vk-sheet-list { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+@media (min-width: 640px) {
+  .vk-sheet { animation: vk-sheet-fade 0.15s ease-out; }
+}
+@supports (height: 100dvh) {
+  .vk-sheet { max-height: 85dvh; }
 }

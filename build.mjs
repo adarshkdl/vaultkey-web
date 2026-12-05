@@ -42,12 +42,15 @@ const MODULE_ORDER = [
   'services/brand-resolver.js',
   'domain/items.js',
   'core/storage.js',
+  'core/backup-file.js',
   'ui/feedback.js',
+  'ui/picker-sheet.js',
   'ui/theme.js',
   'ui/render-items.js',
   'ui/render-vault.js',
   'ui/item-form.js',
   'ui/generator.js',
+  'ui/backup.js',
   'ui/events.js',
   'main.js'
 ];

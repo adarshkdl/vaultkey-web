@@ -3,6 +3,11 @@
 A local, single-page password and credential vault. Everything is stored in your browser's
 `localStorage`; nothing is sent anywhere.
 
+**Backup & Restore** (sidebar) saves the whole vault to an encrypted `.vkbackup` file (AES-GCM 256,
+key derived from your passphrase with PBKDF2-SHA-256, 600,000 rounds) and restores it from that
+file, replacing the items on the device. The passphrase is never stored; without it the file cannot
+be opened. In the VaultKey phone app the file can be saved to the phone or shared (Drive, email…).
+
 Open `vaultkey_password_manager.html` in a browser to use it. Keep the `dist/` and `assets/`
 folders next to it.
 
@@ -22,9 +27,10 @@ src/
     main.js                      Entry point: wire events, load state, render
     config/constants.js          Storage keys, categories, styles, vaults
     config/brands.js             Brand tables (social, mail, banks, IFSC, web, apps, DBs, ID types…)
-    data/demo-items.js           Demo vault
+    data/demo-items.js           Old sample entries (only used to remove them from existing vaults)
     core/state.js                App state + setters
     core/storage.js              localStorage load / save
+    core/backup-file.js          Encrypted backup file format (Web Crypto)
     core/utils.js                Formatting helpers
     core/passwords.js            Password strength + generator
     services/brand-resolver.js   Logo / sign-in URL lookup (cached), IFSC → bank, card network
@@ -37,6 +43,7 @@ src/
     ui/render-vault.js           Category sections, groups, sidebar, toolbar
     ui/item-form.js              Add / edit form
     ui/generator.js              Password generator
+    ui/backup.js                 Backup & Restore dialog (+ phone app file bridge)
     ui/events.js                 Event listeners
 assets/                          Logos and icons
 tailwind.config.js               Tailwind theme + light / dark palette (CSS variables)

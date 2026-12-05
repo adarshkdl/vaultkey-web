@@ -4,6 +4,7 @@
 
 import { setPendingDeleteId } from '../core/state.js';
 import {
+  backupModal,
   deleteModal,
   generatorModal,
   itemModal,
@@ -68,12 +69,14 @@ export function closeModal(modal) {
   modal.classList.add('hidden');
   modal.classList.remove('flex');
   if (modal === deleteModal) setPendingDeleteId(null);
-  const anyOpen = [itemModal, generatorModal, deleteModal].some((m) => !m.classList.contains('hidden'));
+  // Backup passphrases never stay in the page after the dialog closes.
+  if (modal === backupModal) modal.querySelectorAll('input').forEach((input) => { input.value = ''; });
+  const anyOpen = [itemModal, generatorModal, deleteModal, backupModal].some((m) => !m.classList.contains('hidden'));
   if (!anyOpen) document.body.classList.remove('overflow-hidden');
 }
 
 export function closeAllModals() {
-  [itemModal, generatorModal, deleteModal].forEach((modal) => {
+  [itemModal, generatorModal, deleteModal, backupModal].forEach((modal) => {
     if (!modal.classList.contains('hidden')) closeModal(modal);
   });
 }

@@ -53,7 +53,11 @@ export const fieldCategory = document.getElementById('field-category');
 
 export const fieldGroup = document.getElementById('field-group');
 
-export const existingGroupsList = document.getElementById('existing-groups-list');
+export const fieldCategoryBtn = document.getElementById('field-category-btn');
+
+export const fieldCategoryIcon = document.getElementById('field-category-icon');
+
+export const fieldCategoryLabel = document.getElementById('field-category-label');
 
 export const groupChipsWrapper = document.getElementById('group-chips-wrapper');
 
@@ -277,6 +281,9 @@ export const deleteModal = document.getElementById('delete-modal');
 export const deleteItemName = document.getElementById('delete-item-name');
 
 export const confirmDeleteBtn = document.getElementById('confirm-delete-btn');
+
+// Backup & Restore Modal (wired in ui/backup.js)
+export const backupModal = document.getElementById('backup-modal');
 
 // Toast Elements
 export const toastEl = document.getElementById('toast');

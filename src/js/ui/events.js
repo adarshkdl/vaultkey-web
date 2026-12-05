@@ -2,11 +2,10 @@
  * Wires every UI event listener. Called once from main.js.
  */
 
-import { CATEGORY_ORDER, DEFAULT_COLLAPSED_CATEGORIES } from '../config/constants.js';
+import { CATEGORY_ORDER } from '../config/constants.js';
 import { BANK_BRANDS } from '../config/brands.js';
 import { escapeHtml, formatCardNumber, formatExpiry, randomInt } from '../core/utils.js';
 import { generatePassword } from '../core/passwords.js';
-import { DEFAULT_ITEMS } from '../data/demo-items.js';
 import {
   activeFilter,
   collapsedCategories,
@@ -17,7 +16,6 @@ import {
   searchQuery,
   setActiveFilter,
   setActiveScope,
-  setCollapsedCategories,
   setItems,
   setPendingDeleteId,
   setSearchQuery,
@@ -28,6 +26,7 @@ import {
 import {
   appStrengthBar,
   appStrengthLabel,
+  backupModal,
   bankList,
   clearSearchBtn,
   closeSidebarBtn,
@@ -46,6 +45,7 @@ import {
   fieldAppPin,
   fieldCardNumber,
   fieldCategory,
+  fieldCategoryBtn,
   fieldDbEngine,
   fieldDbPassword,
   fieldDbPort,
@@ -110,6 +110,8 @@ import {
 import { renderVault } from './render-vault.js';
 import {
   autofillUrlFromGroup,
+  openCategoryPicker,
+  openGroupPicker,
   handleItemFormSubmit,
   openAddItemModal,
   openEditItemModal,
@@ -236,14 +238,38 @@ export function bindEvents() {
       populateGroupSuggestions();
       return;
     }
+    if (e.target.closest('[data-new-group]')) {
+      openGroupPicker('', true);
+      return;
+    }
     const chip = e.target.closest('[data-pick-group]');
     if (!chip) return;
     fieldGroup.value = chip.dataset.pickGroup;
-    autofillUrlFromGroup();
+    fieldGroup.dispatchEvent(new Event('input'));
   });
 
-  // Typing / picking a group from the suggestion list also fills the URL
-  fieldGroup.addEventListener('input', autofillUrlFromGroup);
+  // Choosing a group (chip or sheet) fills the URL and marks the chosen chip
+  fieldGroup.addEventListener('input', () => {
+    autofillUrlFromGroup();
+    populateGroupSuggestions();
+  });
+
+  // Category and Group Name open bottom-sheet pickers (ui/picker-sheet.js)
+  fieldCategoryBtn.addEventListener('click', openCategoryPicker);
+
+  fieldGroup.addEventListener('click', () => openGroupPicker());
+
+  // Keyboard: Enter / Space / ↓ open the Group sheet; typing a letter opens it with that letter
+  fieldGroup.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      openGroupPicker();
+    } else if (e.key.length === 1) {
+      e.preventDefault();
+      openGroupPicker(e.key);
+    }
+  });
 
   fieldGroup.addEventListener('change', autofillUrlFromGroup);
 
@@ -595,28 +621,6 @@ export function bindEvents() {
     cb.addEventListener('change', () => ensureAtLeastOneOption(cb));
   });
 
-  // Reset Demo Vault
-  document.getElementById('reset-demo-btn').addEventListener('click', () => {
-    setItems(DEFAULT_ITEMS.map((item) => ({ ...item })));
-    collapsedGroups.clear();
-    setCollapsedCategories(new Set(DEFAULT_COLLAPSED_CATEGORIES));
-    revealedSecrets.clear();
-    setActiveFilter('all');
-    setActiveScope('all');
-    saveScope();
-    setViewMode('grouped');
-    setSearchQuery('');
-    searchInput.value = '';
-    clearSearchBtn.classList.add('hidden');
-    saveItems();
-    saveCollapsedGroups();
-    saveCollapsedCategories();
-    saveViewMode();
-    renderVault();
-    closeSidebar();
-    showToast('Demo vault restored');
-  });
-
   // Close Modals
   document.querySelectorAll('[data-close-modal]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -625,7 +629,7 @@ export function bindEvents() {
     });
   });
 
-  [itemModal, generatorModal, deleteModal].forEach((modal) => {
+  [itemModal, generatorModal, deleteModal, backupModal].forEach((modal) => {
     modal.addEventListener('click', (e) => {
       if (e.target === modal) closeModal(modal);
     });

@@ -1,8 +1,10 @@
 /**
- * The demo vault shown on first run and restored by "Reset demo" (all data fictional).
+ * The sample entries earlier versions put in every new vault (all data fictional). They are no
+ * longer added; this list is kept only so loadState() can remove any that are still unchanged on a
+ * device (see removeUntouchedSampleItems in core/storage.js).
  */
 
-export const DEFAULT_ITEMS = [
+export const LEGACY_SAMPLE_ITEMS = [
   // 1. Mail Accounts — Gmail (3), Outlook (1) & Proton Mail (1)
   {
     id: 'demo-mail-gmail-personal',
@@ -445,7 +447,7 @@ export const DEFAULT_ITEMS = [
 ];
 
 // ID Proofs (demo numbers are fictional)
-DEFAULT_ITEMS.push(
+LEGACY_SAMPLE_ITEMS.push(
   {
     id: 'demo-id-aadhaar', type: 'id', category: 'ID Proofs', group: 'Government IDs', title: 'Aadhaar Card',
     docType: 'aadhaar', docNumber: '999988887777', nameOnDoc: 'ALEX RIVERA', dob: '1994-08-17',
@@ -485,7 +487,7 @@ DEFAULT_ITEMS.push(
 );
 
 // App Accounts (demo credentials are fictional)
-DEFAULT_ITEMS.push(
+LEGACY_SAMPLE_ITEMS.push(
   {
     id: 'demo-app-swiggy', type: 'app', category: 'App Accounts', group: 'Food & Shopping', title: 'Swiggy',
     appPlatform: 'both', appMethod: 'otp', appLogin: '+91 98765 43210', appPassword: '', appPin: '',
@@ -541,6 +543,6 @@ export const OFFICE_DEMO_IDS = new Set([
   'demo-app-teams'
 ]);
 
-DEFAULT_ITEMS.forEach((item) => {
+LEGACY_SAMPLE_ITEMS.forEach((item) => {
   item.scope = OFFICE_DEMO_IDS.has(item.id) ? 'office' : 'personal';
 });

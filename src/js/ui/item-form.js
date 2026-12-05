@@ -37,7 +37,6 @@ import {
   dbHostLabel,
   dbStrengthBar,
   dbStrengthLabel,
-  existingGroupsList,
   fieldAcctBank,
   fieldAcctBranch,
   fieldAcctCustomer,
@@ -61,6 +60,9 @@ import {
   fieldCardNumber,
   fieldCardholder,
   fieldCategory,
+  fieldCategoryBtn,
+  fieldCategoryIcon,
+  fieldCategoryLabel,
   fieldCvv,
   fieldDbEngine,
   fieldDbHost,
@@ -140,6 +142,8 @@ import {
 import { formatIdNumber, getAccountBankName, getCategoryStyle, getScope } from '../domain/items.js';
 import { saveCollapsedCategories, saveCollapsedGroups, saveItems } from '../core/storage.js';
 import { closeModal, openModal, showToast } from './feedback.js';
+import { renderCategoryIcon } from './icons.js';
+import { openPickerSheet } from './picker-sheet.js';
 import { renderVault } from './render-vault.js';
 
 export const TYPE_TITLE_META = {
@@ -270,10 +274,95 @@ export function resetGroupForCategoryChange() {
   }
 }
 
+/** Every Group Name option for the current category (set by populateGroupSuggestions). */
+let groupPickerOptions = [];
+
+const GROUP_GENERIC_ICON = '<span class="w-8 h-8 rounded-lg bg-slate-100 text-slate-500 flex items-center justify-center"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" /></svg></span>';
+
+/** Shows the chosen category (icon + name) on the Category field. */
+export function syncCategoryButton() {
+  const category = fieldCategory.value;
+  fieldCategoryLabel.textContent = category;
+  fieldCategoryIcon.innerHTML = renderCategoryIcon(category, 'w-6 h-6');
+}
+
+/** Category bottom sheet. Picking a different category fires 'change' on the hidden select. */
+export function openCategoryPicker() {
+  const current = fieldCategory.value;
+  openPickerSheet({
+    title: 'Choose category',
+    options: Array.from(fieldCategory.options).map((o) => ({
+      value: o.value,
+      label: o.textContent.trim(),
+      iconHtml: renderCategoryIcon(o.value, 'w-8 h-8'),
+      selected: o.value === current
+    })),
+    returnFocus: fieldCategoryBtn,
+    onPick: (value) => {
+      if (value === fieldCategory.value) return;
+      fieldCategory.value = value;
+      fieldCategory.dispatchEvent(new Event('change'));
+    }
+  });
+}
+
+/**
+ * Group Name bottom sheet: your groups for this category, then popular ones, plus a search box
+ * where a new group name can be typed. Picking fires 'input' on the field (URL auto-fill).
+ */
+export function openGroupPicker(initialQuery = '', forceSearchFocus = false) {
+  const category = fieldCategory.value;
+  const current = fieldGroup.value.trim();
+  const currentKey = normalizeKey(current);
+  const brandIdOf = (name) => (getBrand(category, { group: name }) || {}).id;
+  const options = groupPickerOptions.map((g) => {
+    const brandId = brandIdOf(g.name);
+    return {
+    value: g.name,
+    // Short names and nicknames find the brand too: "sbi", "fb", "insta"…
+    test: brandId ? (query) => brandIdOf(query) === brandId : null,
+    label: g.name,
+    iconHtml: g.src
+      ? `<span class="w-8 h-8 rounded-lg bg-white border border-slate-200 p-1 flex items-center justify-center"><img loading="lazy" decoding="async" src="${g.src}" alt="" class="w-full h-full object-contain" draggable="false" /></span>`
+      : GROUP_GENERIC_ICON,
+    section: g.existing ? 'Your groups' : `Popular ${category}`,
+    selected: Boolean(currentKey) && normalizeKey(g.name) === currentKey
+    };
+  });
+  if (current && !options.some((o) => o.selected)) {
+    options.unshift({ value: current, label: current, iconHtml: GROUP_GENERIC_ICON, section: 'Your groups', selected: true });
+  }
+  const touchScreen = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+  openPickerSheet({
+    title: 'Group name',
+    search: { placeholder: 'Search or type a new group name' },
+    allowCustom: true,
+    customHint: 'New group',
+    emptyText: 'Type a group name above, e.g. Home WiFi or Office Servers.',
+    initialQuery,
+    // Open the keyboard straight away only when typing is the way to go (or there is a keyboard)
+    focusSearch: forceSearchFocus || !touchScreen || options.length === 0 || Boolean(initialQuery),
+    options,
+    returnFocus: fieldGroup,
+    onPick: (value) => {
+      fieldGroup.value = value;
+      fieldGroup.dispatchEvent(new Event('input'));
+    }
+  });
+}
+
 // Categories where a group is usually the brand itself, so brands make good group suggestions
 export const GROUP_SUGGESTION_CATEGORIES = ['Social Media', 'Mail Accounts', 'Banking / Finance', 'Web Logins', 'App Accounts'];
 
 export const GROUP_CHIP_LIMIT = 14;
+
+// How the group is chosen. Chips: quick-pick buttons (+ "New group", which opens the Group Name
+// sheet). Field: the Group Name box that opens the sheet. At least one must be true.
+export const SHOW_GROUP_CHIPS = true;
+
+export const SHOW_GROUP_FIELD = false;
+
+const GROUP_CHIP_CHECK = '<svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>';
 
 /**
  * Group Name quick-pick: your existing groups first, then popular brands for the category
@@ -281,6 +370,7 @@ export const GROUP_CHIP_LIMIT = 14;
  */
 export function populateGroupSuggestions() {
   const category = fieldCategory.value;
+  syncCategoryButton();
   const seen = new Set();
   const names = [];
   items
@@ -308,37 +398,57 @@ export function populateGroupSuggestions() {
     }),
     ...suggestions
   ];
+  // A new group typed in the sheet isn't in the list yet: show it first so it can be seen as chosen
+  const currentGroup = fieldGroup.value.trim();
+  const currentKey = normalizeKey(currentGroup);
+  if (currentKey && !all.some((g) => normalizeKey(g.name) === currentKey)) {
+    const brand = getBrand(category, { group: currentGroup });
+    all.unshift({ name: currentGroup, src: brand ? brand.src : '', existing: true });
+  }
 
-  // Typing in the Group Name box suggests every option, not just the visible chips
-  existingGroupsList.innerHTML = all.map((g) => `<option value="${escapeHtml(g.name)}"></option>`).join('');
+  // The Group Name sheet lists every option, not just the visible chips
+  groupPickerOptions = all;
 
-  if (all.length === 0) {
+  document.getElementById('group-field-wrap').classList.toggle('hidden', !SHOW_GROUP_FIELD);
+  document.getElementById('category-group-row').classList.toggle('sm:grid-cols-2', SHOW_GROUP_FIELD);
+  document.getElementById('group-chips-heading').classList.toggle('hidden', SHOW_GROUP_FIELD);
+
+  // Without the Group Name field the chips are the only way to choose, so they always show
+  // (with "New group" even when there are no suggestions).
+  if (!SHOW_GROUP_CHIPS || (all.length === 0 && SHOW_GROUP_FIELD)) {
     groupChipsWrapper.classList.add('hidden');
     groupChips.innerHTML = '';
     return;
   }
 
   const limit = Math.max(GROUP_CHIP_LIMIT, names.length);
-  const visible = showAllGroupChips ? all : all.slice(0, limit);
+  let visible = showAllGroupChips ? all : all.slice(0, limit);
+  const selected = currentKey ? all.find((g) => normalizeKey(g.name) === currentKey) : null;
+  if (selected && !visible.includes(selected)) visible = [...visible, selected];
   const hiddenCount = all.length - visible.length;
 
   groupChipsWrapper.classList.remove('hidden');
-  groupChipsLabel.textContent = names.length
-    ? (suggestions.length ? `Pick a group — yours first, then popular ${category}:` : `Quick-pick existing ${category} group:`)
-    : `Popular ${category} groups:`;
+  if (names.length && suggestions.length) groupChipsLabel.textContent = `Pick a group — yours first, then popular ${category}:`;
+  else if (names.length) groupChipsLabel.textContent = `Your ${category} groups:`;
+  else if (suggestions.length) groupChipsLabel.textContent = `Popular ${category} groups:`;
+  else groupChipsLabel.textContent = 'Tap New group to name one, e.g. Home WiFi or Office Servers.';
   groupChips.innerHTML =
     visible
       .map((g) => {
-        const cls = g.existing
-          ? 'bg-slate-100 border-slate-200 text-slate-700'
-          : 'bg-white border-dashed border-slate-300 text-slate-600';
-        const logo = g.src ? `<img loading="lazy" decoding="async" src="${g.src}" alt="" class="w-4 h-4 rounded-[4px] shrink-0" draggable="false" />` : '';
-        return `<button type="button" data-pick-group="${escapeHtml(g.name)}" title="${g.existing ? 'Your group' : 'Suggested'}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border ${cls} hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200 text-xs font-medium transition-colors">${logo}${escapeHtml(g.name)}</button>`;
+        const isSelected = g === selected;
+        const cls = isSelected
+          ? 'bg-indigo-600 border-indigo-600 text-white shadow-sm'
+          : g.existing
+            ? 'bg-slate-100 border-slate-200 text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200'
+            : 'bg-white border-dashed border-slate-300 text-slate-600 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200';
+        const logo = g.src ? `<img loading="lazy" decoding="async" src="${g.src}" alt="" class="w-4 h-4 rounded-[4px] shrink-0 ${isSelected ? 'bg-white' : ''}" draggable="false" />` : '';
+        return `<button type="button" data-pick-group="${escapeHtml(g.name)}" aria-pressed="${isSelected}" title="${g.existing ? 'Your group' : 'Suggested'}" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 rounded-lg border ${cls} text-xs font-medium transition-colors">${isSelected ? GROUP_CHIP_CHECK : ''}${logo}${escapeHtml(g.name)}</button>`;
       })
       .join('') +
     (hiddenCount > 0
-      ? `<button type="button" data-more-groups class="px-2.5 py-1 rounded-lg text-xs font-semibold text-indigo-600 hover:bg-indigo-50 transition-colors">+${hiddenCount} more</button>`
-      : '');
+      ? `<button type="button" data-more-groups class="px-2.5 py-1.5 sm:py-1 rounded-lg text-xs font-semibold text-indigo-600 hover:bg-indigo-50 transition-colors">+${hiddenCount} more</button>`
+      : '') +
+    `<button type="button" data-new-group class="inline-flex items-center gap-1 px-2.5 py-1.5 sm:py-1 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-semibold transition-colors"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" /></svg>New group</button>`;
 }
 
 export function syncWifiSecurityRequirement() {
@@ -496,7 +606,10 @@ export function openAddItemModal(presets = {}) {
   setFormItemType(type, false);
   populateGroupSuggestions();
   openModal(itemModal);
-  setTimeout(() => (presets.group ? fieldTitle : fieldGroup).focus(), 50);
+  // Focus the first field for keyboard users only. On touch screens focusing would pop up the
+  // keyboard and the group suggestion list before the user has tapped anything.
+  const touchScreen = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+  if (!touchScreen) setTimeout(() => (presets.group || !SHOW_GROUP_FIELD ? fieldTitle : fieldGroup).focus(), 50);
 }
 
 export function openEditItemModal(item) {
@@ -607,7 +720,11 @@ export function handleItemFormSubmit(e) {
     title = [bankName, fieldAcctType.value].filter(Boolean).join(' ');
   }
 
-  if (!group) return showFormError('Please enter a group name (e.g., Gmail, ATM Cards, Home WiFi).');
+  if (!group) {
+    return showFormError(SHOW_GROUP_FIELD
+      ? 'Please enter a group name (e.g., Gmail, ATM Cards, Home WiFi).'
+      : 'Please pick a group, or tap New group to name one (e.g., Gmail, ATM Cards, Home WiFi).');
+  }
   if (!title) return showFormError(`Please enter a ${TYPE_TITLE_META[type].label.toLowerCase()}.`);
 
   // Reuse the existing group's spelling so "gmail" joins the "Gmail" group
