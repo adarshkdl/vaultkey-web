@@ -11,6 +11,10 @@
  *     checked against the target module's exports, then removed (all top-level names are unique,
  *     so the modules share one scope safely). The page works from file:// with no server.
  *
+ * HTML: after a build, the page's links to dist/vaultkey.js and dist/vaultkey.css get a content
+ *       hash (?v=…), so browsers never pair a new page with an old cached script (GitHub Pages
+ *       lets browsers cache files for 10 minutes).
+ *
  * CSS: collects every class-like token from the HTML and src/js, has Tailwind (v3 Play CDN, run in
  *      headless Chrome) generate CSS for exactly those classes, appends the light / dark palette
  *      variables (paletteCss in tailwind.config.js) and src/styles/custom.css, and minifies the result.
@@ -18,6 +22,7 @@
  */
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync, existsSync, rmSync, mkdtempSync, watch } from 'node:fs';
 import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -205,10 +210,26 @@ const args = new Set(process.argv.slice(2));
 const doJs = args.has('--js') || !args.has('--css');
 const doCss = args.has('--css') || !args.has('--js');
 
+/** Points the page at the current build: dist/vaultkey.{js,css}?v=<content hash>. */
+function stampHtml() {
+  const html = readFileSync(HTML, 'utf8');
+  let out = html;
+  for (const file of ['vaultkey.js', 'vaultkey.css']) {
+    const p = path.join(DIST, file);
+    if (!existsSync(p)) continue;
+    const hash = createHash('sha256').update(readFileSync(p)).digest('hex').slice(0, 10);
+    const pattern = new RegExp(`dist/${file.replace('.', '\\.')}(\\?v=[0-9a-f]+)?"`, 'g');
+    out = out.replace(pattern, `dist/${file}?v=${hash}"`);
+  }
+  // Only write on change, so --watch is not re-triggered by its own edit
+  if (out !== html) writeFileSync(HTML, out);
+}
+
 async function run() {
   const t0 = Date.now();
   if (doJs) buildJs();
   if (doCss) await buildCss();
+  stampHtml();
   console.log(`  done in ${Date.now() - t0} ms`);
 }
 
@@ -230,6 +251,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === SELF) {
         try {
           buildJs();
           if (cssChanged) await buildCss();
+          stampHtml();
         } catch (err) {
           console.error('Build failed:', err.message);
         }
