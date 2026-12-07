@@ -137,6 +137,7 @@ import {
   detectCardNetwork,
   getBankFromIfsc,
   getBrand,
+  getBrandIconSrc,
   getBrandLoginUrl
 } from '../services/brand-resolver.js';
 import { formatIdNumber, getAccountBankName, getCategoryStyle, getScope } from '../domain/items.js';
@@ -388,7 +389,7 @@ export function populateGroupSuggestions() {
   const suggestions = set && GROUP_SUGGESTION_CATEGORIES.includes(category)
     ? set.brands
       .filter((b) => !usedBrandIds.has(b.id) && !seen.has(normalizeKey(b.name)))
-      .map((b) => ({ name: b.name, src: `${set.dir}${b.id}.svg`, existing: false }))
+      .map((b) => ({ name: b.name, src: getBrandIconSrc(set, b), existing: false }))
     : [];
 
   const all = [

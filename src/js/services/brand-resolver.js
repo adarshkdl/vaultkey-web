@@ -54,6 +54,11 @@ export function getBrand(category, item = {}) {
   return result;
 }
 
+/** Icon path for a brand in a set: its own `icon` file if it has one, otherwise <id>.svg. */
+export function getBrandIconSrc(set, brand) {
+  return `${set.dir}${brand.icon || `${brand.id}.svg`}`;
+}
+
 function resolveBrand(set, item) {
 
   const byText = (text) => {
@@ -74,7 +79,7 @@ function resolveBrand(set, item) {
     byDomain(formatDomain(item.url)) ||
     byDomain(emailDomain) ||
     byText(item.title);
-  return brand ? { ...brand, src: `${set.dir}${brand.id}.svg` } : null;
+  return brand ? { ...brand, src: getBrandIconSrc(set, brand) } : null;
 }
 
 /** A group shows a brand logo only if its name is a brand, or every item agrees on one. */
